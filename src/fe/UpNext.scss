@@ -1,0 +1,98 @@
+$width: 340px;
+
+.up-next {
+  flex: 0 0 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    flex-basis 0.4s ease,
+    opacity 0.4s ease;
+
+  .player__stage--up-next & {
+    flex-basis: $width;
+    opacity: 1;
+  }
+}
+
+// Fixed width so the content doesn't reflow while the panel slides in
+.up-next__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: $width;
+  padding-left: 24px;
+}
+
+.up-next__label {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.up-next__episode {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 12px;
+  outline-offset: 4px;
+
+  &:focus-visible {
+    outline: 4px solid var(--accent);
+  }
+}
+
+.up-next__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.up-next__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.up-next__countdown {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-dim);
+}
+
+.up-next__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.up-next__play,
+.up-next__dismiss {
+  padding: 12px 20px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.up-next__play {
+  color: #000;
+  background: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.up-next__dismiss {
+  color: var(--text);
+  background: none;
+  border: 2px solid var(--border);
+}

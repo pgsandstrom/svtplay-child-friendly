@@ -11,13 +11,21 @@ export type SearchHit =
   | { kind: "show"; key: string; title: string; image: SvtImage; slug: string }
   | { kind: "video"; key: string; title: string; image: SvtImage; videoSvtId: string }
 
-type Episode = { videoSvtId: string; title: string; image: SvtImage }
+export type Episode = { videoSvtId: string; title: string; image: SvtImage }
 
 type Season = { id: string; name: string; episodes: Episode[] }
 
 export type Show = { title: string; seasons: Season[] }
 
-export type Video = { programTitle: string; episodeTitle: string; hlsUrl: string }
+export type Video = {
+  programTitle: string
+  episodeTitle: string
+  hlsUrl: string
+  /** The episode SVT Play would autoplay after this one */
+  next: Episode | null
+  /** Seconds into the video where the credits start, when SVT knows it */
+  creditsAt: number | null
+}
 
 /** Searches kids content only. Clips and other extras are left out. */
 export async function searchKids(query: string, signal: AbortSignal): Promise<SearchHit[]> {
@@ -60,6 +68,30 @@ export async function fetchShow(slug: string, signal: AbortSignal): Promise<Show
 }
 
 export async function fetchVideo(videoSvtId: string, signal: AbortSignal): Promise<Video> {
+  const [stream, page] = await Promise.all([
+    fetchStream(videoSvtId, signal),
+    graphql<PlayerResponse>(PLAYER_QUERY, { id: videoSvtId }, signal),
+  ])
+  const { playQueue, whenToDisplaySkipToNext } = page.playerPage
+  const next = playQueue.nextToPlay
+  return {
+    ...stream,
+    next:
+      next == null
+        ? null
+        : { videoSvtId: next.item.videoSvtId, title: next.heading, image: next.image },
+    creditsAt: whenToDisplaySkipToNext,
+  }
+}
+
+export function imageUrl(image: SvtImage, width: 400 | 800 | 1200): string {
+  return `https://www.svtstatic.se/image/custom/${width}/${image.id}/${image.changed}`
+}
+
+async function fetchStream(
+  videoSvtId: string,
+  signal: AbortSignal,
+): Promise<Pick<Video, "programTitle" | "episodeTitle" | "hlsUrl">> {
   const response = await fetch(VIDEO_URL + encodeURIComponent(videoSvtId), { signal })
   if (response.status === 404) {
     throw new Error("Avsnittet finns inte längre")
@@ -76,10 +108,6 @@ export async function fetchVideo(videoSvtId: string, signal: AbortSignal): Promi
     throw new Error("Avsnittet går inte att spela (ingen HLS-ström)")
   }
   return { programTitle: data.programTitle, episodeTitle: data.episodeTitle, hlsUrl: hls.url }
-}
-
-export function imageUrl(image: SvtImage, width: 400 | 800 | 1200): string {
-  return `https://www.svtstatic.se/image/custom/${width}/${image.id}/${image.changed}`
 }
 
 const SHOW_TYPES = new Set(["KidsTvShow", "TvShow", "TvSeries"])
@@ -116,6 +144,20 @@ query Show($path: String!) {
   }
 }`
 
+const PLAYER_QUERY = `
+query Player($id: String!) {
+  playerPage(playableId: $id, history: [], favorites: [], abTestVariants: []) {
+    whenToDisplaySkipToNext
+    playQueue {
+      nextToPlay(startVariantId: $id) {
+        heading
+        image { id changed }
+        item { videoSvtId }
+      }
+    }
+  }
+}`
+
 type SearchResponse = {
   searchPage: {
     flat: {
@@ -139,6 +181,15 @@ type ShowResponse = {
       items: { heading: string; image: SvtImage; item: { videoSvtId: string } }[]
     }[]
   } | null
+}
+
+type PlayerResponse = {
+  playerPage: {
+    whenToDisplaySkipToNext: number | null
+    playQueue: {
+      nextToPlay: { heading: string; image: SvtImage; item: { videoSvtId: string } } | null
+    }
+  }
 }
 
 type VideoResponse = {

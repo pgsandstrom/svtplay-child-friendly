@@ -7,6 +7,7 @@ A kid-friendly front end for SVT Play, hosted locally. React 19, TypeScript, Vit
 ## Project Structure
 
 - `src/svt/` - **All SVT API access.** Pure TypeScript, no React. Maps SVT's responses to our own small types.
+- `src/player/` - Pure playback logic (e.g. the autoplay countdown), unit tested.
 - `src/fe/` - **Display logic only.** React components and hooks.
 
 ## SVT APIs (undocumented, may change)
