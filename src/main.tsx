@@ -10,13 +10,18 @@ import { ShowPage } from "./fe/ShowPage"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Header />
-    <main>
-      <Switch>
-        <Route path="/program/:slug" component={ShowPage} />
-        <Route path="/spela/:videoSvtId" component={PlayerPage} />
-        <Route path="/" component={SearchPage} />
-      </Switch>
-    </main>
+    <Switch>
+      {/* The player fills the whole window, without the header */}
+      <Route path="/spela/:videoSvtId" component={PlayerPage} />
+      <Route>
+        <Header />
+        <main>
+          <Switch>
+            <Route path="/program/:slug" component={ShowPage} />
+            <Route path="/" component={SearchPage} />
+          </Switch>
+        </main>
+      </Route>
+    </Switch>
   </StrictMode>,
 )

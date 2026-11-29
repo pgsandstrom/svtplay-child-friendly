@@ -5,12 +5,15 @@ import { useLocation, useParams } from "wouter"
 import { upNextCountdown } from "../player/autoplay"
 import { fetchVideo } from "../svt/api"
 import { HlsVideo } from "./HlsVideo"
-import { useAsync } from "./hooks"
+import { useAsync, useIdle } from "./hooks"
 import { Status } from "./Status"
 import { UpNext } from "./UpNext"
 
 /** Tagged with the video it belongs to, so it resets when the next episode starts. */
 type Playback = { videoSvtId: string; time: number; duration: number; dismissed: boolean }
+
+/** How long without mouse or keyboard input before the overlay fades out */
+const IDLE_MS = 3000
 
 export function PlayerPage() {
   const { videoSvtId } = useParams<{ videoSvtId: string }>()
@@ -40,14 +43,21 @@ export function PlayerPage() {
   }
 
   const secondsLeft = countdownAt(playback.time, playback.duration)
+  const [idle, wake] = useIdle(IDLE_MS)
 
   return (
-    <>
-      <button className="player__back" type="button" onClick={() => window.history.back()}>
-        ← Tillbaka
-      </button>
-      {/* The video element stays mounted between episodes, so fullscreen survives autoplay */}
-      <div className={`player__stage${secondsLeft == null ? "" : " player__stage--up-next"}`}>
+    <div
+      className={classNames(
+        "player",
+        secondsLeft != null && "player--up-next",
+        idle && "player--idle",
+      )}
+      onPointerMove={wake}
+      onPointerDown={wake}
+      onKeyDown={wake}
+    >
+      <div className="player__screen">
+        {/* Stays mounted between episodes, so fullscreen survives autoplay */}
         <HlsVideo
           src={video?.hlsUrl ?? null}
           onTime={(time, duration) => {
@@ -58,23 +68,37 @@ export function PlayerPage() {
           }}
           onEnded={playNext}
         />
-        {next != null && (
-          <UpNext
-            episode={next}
-            secondsLeft={secondsLeft}
-            onPlay={playNext}
-            onDismiss={() => setStored({ ...playback, dismissed: true })}
-          />
+        <div className="player__top">
+          <button className="player__back" type="button" onClick={() => window.history.back()}>
+            ← Tillbaka
+          </button>
+          {video != null && (
+            <h1 className="player__title">
+              {video.programTitle}
+              {video.episodeTitle !== video.programTitle && (
+                <span className="player__episode"> · {video.episodeTitle}</span>
+              )}
+            </h1>
+          )}
+        </div>
+        {state.status !== "done" && (
+          <div className="player__status">
+            <Status state={state} />
+          </div>
         )}
       </div>
-      {video == null ? (
-        state.status !== "done" && <Status state={state} />
-      ) : (
-        <>
-          <h1 className="player__title">{video.episodeTitle}</h1>
-          <p className="player__program">{video.programTitle}</p>
-        </>
+      {next != null && (
+        <UpNext
+          episode={next}
+          secondsLeft={secondsLeft}
+          onPlay={playNext}
+          onDismiss={() => setStored({ ...playback, dismissed: true })}
+        />
       )}
-    </>
+    </div>
   )
+}
+
+function classNames(...names: (string | false)[]): string {
+  return names.filter((name) => name !== false).join(" ")
 }

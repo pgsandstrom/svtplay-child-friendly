@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 export type AsyncState<T> =
   | { status: "loading" }
@@ -34,6 +34,25 @@ export function useDebounced<T>(value: T, delayMs: number): T {
     return () => clearTimeout(timeout)
   }, [value, delayMs])
   return debounced
+}
+
+/** True once `ms` has passed since the last `wake()` call (or since mount). */
+export function useIdle(ms: number): [idle: boolean, wake: () => void] {
+  const [idle, setIdle] = useState(false)
+  const timeout = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  useEffect(() => {
+    timeout.current = setTimeout(() => setIdle(true), ms)
+    return () => clearTimeout(timeout.current)
+  }, [ms])
+
+  function wake() {
+    setIdle(false)
+    clearTimeout(timeout.current)
+    timeout.current = setTimeout(() => setIdle(true), ms)
+  }
+
+  return [idle, wake]
 }
 
 function toError(error: unknown): Error {

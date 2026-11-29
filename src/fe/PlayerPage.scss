@@ -1,43 +1,86 @@
+// Rendered without the header (see main.tsx), so it fills the whole window
+.player {
+  display: flex;
+  align-items: center;
+  height: 100dvh;
+  background: #000;
+
+  &--idle {
+    cursor: none;
+  }
+}
+
+.player__screen {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.player__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+// Floats over the top of the video and fades out with the native controls
+.player__top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px 48px;
+  pointer-events: none; // clicks fall through to the video, except on the button
+  background: linear-gradient(rgb(0 0 0 / 0.7), transparent);
+  transition: opacity 0.4s;
+
+  .player--idle &:not(:focus-within) {
+    opacity: 0;
+  }
+}
+
 .player__back {
-  margin-bottom: 16px;
+  flex-shrink: 0;
   padding: 10px 20px;
   font: inherit;
   font-size: 20px;
   font-weight: 700;
   color: var(--text);
   cursor: pointer;
-  background: var(--bg-raised);
-  border: 2px solid var(--border);
+  pointer-events: auto;
+  background: rgb(0 0 0 / 0.5);
+  border: 2px solid rgb(255 255 255 / 0.3);
   border-radius: 999px;
+  backdrop-filter: blur(6px);
 
   &:hover,
   &:focus-visible {
     border-color: var(--accent);
+    outline: none;
   }
 }
 
-.player__stage {
-  display: flex;
-  align-items: center;
-}
-
-.player__video {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  max-height: calc(100vh - 220px);
-  background: #000;
-  border-radius: 12px;
-}
-
 .player__title {
-  margin: 20px 0 4px;
-  font-size: 32px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
 }
 
-.player__program {
-  margin: 0;
-  font-size: 20px;
+.player__episode {
+  font-weight: 400;
   color: var(--text-dim);
+}
+
+.player__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
