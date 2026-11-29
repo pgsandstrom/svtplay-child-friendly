@@ -1,0 +1,36 @@
+.player__back {
+  margin-bottom: 16px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--bg-raised);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--accent);
+  }
+}
+
+.player__video {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 220px);
+  background: #000;
+  border-radius: 12px;
+}
+
+.player__title {
+  margin: 20px 0 4px;
+  font-size: 32px;
+}
+
+.player__program {
+  margin: 0;
+  font-size: 20px;
+  color: var(--text-dim);
+}

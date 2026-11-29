@@ -1,0 +1,39 @@
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 28px 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 12px;
+  outline-offset: 4px;
+
+  &:hover .card__image,
+  &:focus-visible .card__image {
+    transform: scale(1.03);
+  }
+
+  &:focus-visible {
+    outline: 4px solid var(--accent);
+  }
+}
+
+.card__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--bg-raised);
+  border-radius: 12px;
+  transition: transform 0.15s;
+}
+
+.card__title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
