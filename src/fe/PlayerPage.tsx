@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useLocation, useParams } from "wouter"
 
 import { upNextCountdown } from "../player/autoplay"
+import { nextEpisode } from "../player/order"
 import { fetchVideo } from "../svt/api"
 import { HlsVideo } from "./HlsVideo"
 import { useAsync, useIdle } from "./hooks"
@@ -26,7 +27,7 @@ export function PlayerPage() {
       ? stored
       : { videoSvtId, time: 0, duration: Number.NaN, dismissed: false }
   const video = state.status === "done" ? state.value : null
-  const next = video?.next ?? null
+  const next = video == null ? null : nextEpisode(video.season, videoSvtId)
 
   function countdownAt(time: number, duration: number) {
     if (video == null || next == null || playback.dismissed) {

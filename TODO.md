@@ -1,0 +1,1 @@
+- Make "space" always pause after you start a show, maybe by giving focus to the player?

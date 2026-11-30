@@ -13,6 +13,9 @@ export type SearchHit =
 
 export type Episode = { videoSvtId: string; title: string; image: SvtImage }
 
+/** An episode with what's needed to work out the real playback order */
+export type SeasonEpisode = Episode & { number: number | null; publishedAt: number | null }
+
 type Season = { id: string; name: string; episodes: Episode[] }
 
 export type Show = { title: string; seasons: Season[] }
@@ -21,8 +24,8 @@ export type Video = {
   programTitle: string
   episodeTitle: string
   hlsUrl: string
-  /** The episode SVT Play would autoplay after this one */
-  next: Episode | null
+  /** All episodes in this one's season, in SVT's order; empty for films and clips */
+  season: SeasonEpisode[]
   /** Seconds into the video where the credits start, when SVT knows it */
   creditsAt: number | null
 }
@@ -73,13 +76,9 @@ export async function fetchVideo(videoSvtId: string, signal: AbortSignal): Promi
     graphql<PlayerResponse>(PLAYER_QUERY, { id: videoSvtId }, signal),
   ])
   const { playQueue, whenToDisplaySkipToNext } = page.playerPage
-  const next = playQueue.nextToPlay
   return {
     ...stream,
-    next:
-      next == null
-        ? null
-        : { videoSvtId: next.item.videoSvtId, title: next.heading, image: next.image },
+    season: seasonOf(videoSvtId, playQueue.selections),
     creditsAt: whenToDisplaySkipToNext,
   }
 }
@@ -110,6 +109,33 @@ async function fetchStream(
   return { programTitle: data.programTitle, episodeTitle: data.episodeTitle, hlsUrl: hls.url }
 }
 
+type PlayerSelection = PlayerResponse["playerPage"]["playQueue"]["selections"][number]
+
+/** The season containing the video. `include` is ignored here, so clips and related come too. */
+function seasonOf(videoSvtId: string, selections: PlayerSelection[]): SeasonEpisode[] {
+  const season = selections.find(
+    (selection) =>
+      SEASON_TYPES.has(selection.selectionType) &&
+      selection.items.some((teaser) => teaser.item.videoSvtId === videoSvtId),
+  )
+  return (season?.items ?? []).flatMap((teaser): SeasonEpisode[] => {
+    const { item } = teaser
+    if (item.videoSvtId == null || item.episode?.__typename !== "Episode") {
+      return []
+    }
+    return [
+      {
+        videoSvtId: item.videoSvtId,
+        title: teaser.heading,
+        image: teaser.image,
+        number: item.episode.number ?? null,
+        publishedAt: item.episode.validFrom == null ? null : Date.parse(item.episode.validFrom),
+      },
+    ]
+  })
+}
+
+const SEASON_TYPES = new Set(["season", "productionPeriod"])
 const SHOW_TYPES = new Set(["KidsTvShow", "TvShow", "TvSeries"])
 const VIDEO_TYPES = new Set(["Single", "Episode"])
 
@@ -149,10 +175,18 @@ query Player($id: String!) {
   playerPage(playableId: $id, history: [], favorites: [], abTestVariants: []) {
     whenToDisplaySkipToNext
     playQueue {
-      nextToPlay(startVariantId: $id) {
-        heading
-        image { id changed }
-        item { videoSvtId }
+      selections(include: [season, productionPeriod]) {
+        selectionType
+        items {
+          heading
+          image { id changed }
+          item {
+            ... on Variant {
+              videoSvtId
+              episode { __typename ... on Episode { number validFrom } }
+            }
+          }
+        }
       }
     }
   }
@@ -187,7 +221,18 @@ type PlayerResponse = {
   playerPage: {
     whenToDisplaySkipToNext: number | null
     playQueue: {
-      nextToPlay: { heading: string; image: SvtImage; item: { videoSvtId: string } } | null
+      selections: {
+        selectionType: string
+        items: {
+          heading: string
+          image: SvtImage
+          // Empty for non-Variant items such as trailers
+          item: {
+            videoSvtId?: string
+            episode?: { __typename: string; number?: number | null; validFrom?: string | null }
+          }
+        }[]
+      }[]
     }
   }
 }
