@@ -23,6 +23,7 @@
   height: 100%;
   object-fit: contain;
   background: #000;
+  outline: none; // focused on load for keyboard control; a ring around the whole picture is noise
 }
 
 // Floats over the top of the video and fades out with the native controls

@@ -18,6 +18,34 @@ export function HlsVideo({ src, onTime, onEnded }: Props) {
     if (video == null) {
       throw new Error("Video element missing")
     }
+    // Focused, so the browser's own keys (arrows to seek) work without clicking first
+    video.focus()
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key !== " " || event.ctrlKey || event.altKey || event.metaKey) {
+        return
+      }
+      // Always ours: stops the browser's own toggle on the focused video (which would undo
+      // ours), and space from pressing "Tillbaka" or other focused buttons
+      event.preventDefault()
+      if (event.repeat) {
+        return
+      }
+      if (video.paused) {
+        video.play().catch((_error: unknown) => undefined)
+      } else {
+        video.pause()
+      }
+    }
+    // Capture phase, so it runs before anything on the page can react to the key
+    window.addEventListener("keydown", handleKey, { capture: true })
+    return () => window.removeEventListener("keydown", handleKey, { capture: true })
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (video == null) {
+      throw new Error("Video element missing")
+    }
     if (src == null) {
       return
     }
