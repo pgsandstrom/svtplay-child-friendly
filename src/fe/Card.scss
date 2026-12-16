@@ -14,7 +14,12 @@
   outline-offset: 4px;
 
   &:hover .card__image,
-  &:focus-visible .card__image {
+  &:focus-visible .card__frame {
+    position: relative;
+  }
+
+  .card__image {
+    display: block;
     transform: scale(1.03);
   }
 
@@ -23,13 +28,30 @@
   }
 }
 
+.card__frame {
+  position: relative;
+}
+
 .card__image {
+  display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   background: var(--bg-raised);
   border-radius: 12px;
   transition: transform 0.15s;
+}
+
+.card__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgb(0 0 0 / 75%);
+  border-radius: 6px;
 }
 
 .card__title {

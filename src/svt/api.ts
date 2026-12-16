@@ -7,9 +7,11 @@ const VIDEO_URL = "https://api.svt.se/video/"
 
 export type SvtImage = { id: string; changed: number }
 
-export type SearchHit =
-  | { kind: "show"; key: string; title: string; image: SvtImage; slug: string }
-  | { kind: "video"; key: string; title: string; image: SvtImage; videoSvtId: string }
+/** `badge` is SVT's label for the card's corner, e.g. "Tillbaka 1 mar" */
+export type SearchHit = { key: string; title: string; image: SvtImage; badge: string | null } & (
+  | { kind: "show"; slug: string }
+  | { kind: "video"; videoSvtId: string }
+)
 
 export type Episode = { videoSvtId: string; title: string; image: SvtImage }
 
@@ -39,11 +41,21 @@ export async function searchKids(query: string, signal: AbortSignal): Promise<Se
   // SVT's search only matches the start of words, so "tat" alone wouldn't find "Supertatis"
   const titleHits = titles.programAtillO.flat
     .filter((title) => titleContains(title.name, query))
-    .flatMap((title) => toHit(title, title.name, title.image))
+    .flatMap((title) => toHit(title, title.name, title.image, null))
   const searchHits = (search.searchPage.flat?.hits ?? []).flatMap(({ teaser }) =>
-    teaser == null ? [] : toHit(teaser.item, stripHighlight(teaser.heading), teaser.image),
+    teaser == null
+      ? []
+      : toHit(
+          teaser.item,
+          stripHighlight(teaser.heading),
+          teaser.image,
+          teaser.badge?.text ?? null,
+        ),
   )
-  return uniqueByKey([...titleHits, ...searchHits])
+  // Only search hits have badges, so swap in a title hit's search twin, keeping its place
+  const searchByKey = new Map(searchHits.map((hit) => [hit.key, hit]))
+  const titleHitsWithBadges = titleHits.map((hit) => searchByKey.get(hit.key) ?? hit)
+  return uniqueByKey([...titleHitsWithBadges, ...searchHits])
 }
 
 export async function fetchShow(slug: string, signal: AbortSignal): Promise<Show> {
@@ -131,8 +143,8 @@ function seasonOf(videoSvtId: string, selections: PlayerSelection[]): SeasonEpis
   })
 }
 
-function toHit(item: HitItem, title: string, image: SvtImage): SearchHit[] {
-  const base = { key: item.id, title, image }
+function toHit(item: HitItem, title: string, image: SvtImage, badge: string | null): SearchHit[] {
+  const base = { key: item.id, title, image, badge }
   if (SHOW_TYPES.has(item.__typename)) {
     return [{ ...base, kind: "show", slug: slugFromPath(item.urls.svtplay) }]
   }
@@ -183,6 +195,7 @@ query Search($query: String) {
         teaser {
           heading
           image { id changed }
+          badge { text }
           item { __typename id videoSvtId urls { svtplay } }
         }
       }
@@ -242,6 +255,7 @@ type SearchResponse = {
         teaser: {
           heading: string
           image: SvtImage
+          badge: { text: string } | null
           item: HitItem
         } | null
       }[]

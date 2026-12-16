@@ -32,6 +32,7 @@ function SearchResults({ query }: { query: string }) {
           href={hit.kind === "show" ? `/program/${hit.slug}` : `/spela/${hit.videoSvtId}`}
           title={hit.title}
           image={hit.image}
+          badge={hit.badge}
         />
       ))}
     </CardGrid>
