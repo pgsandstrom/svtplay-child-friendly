@@ -13,14 +13,15 @@
   border-radius: 12px;
   outline-offset: 4px;
 
-  &:hover .card__image,
+  &:hover .card__frame,
   &:focus-visible .card__frame {
-    position: relative;
+    transform: scale(1.05);
+    box-shadow: 0 0 0 5px var(--accent);
   }
 
-  .card__image {
-    display: block;
-    transform: scale(1.03);
+  &:hover .card__title,
+  &:focus-visible .card__title {
+    color: var(--accent);
   }
 
   &:focus-visible {
@@ -30,6 +31,10 @@
 
 .card__frame {
   position: relative;
+  border-radius: 12px;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
 .card__image {
@@ -39,7 +44,6 @@
   object-fit: cover;
   background: var(--bg-raised);
   border-radius: 12px;
-  transition: transform 0.15s;
 }
 
 .card__badge {
