@@ -1,6 +1,6 @@
 // Client for SVT Play's own (undocumented) APIs. Both allow CORS from any origin.
 
-import { stripHighlight } from "./text.ts"
+import { stripHighlight, titleContains } from "./text.ts"
 
 const GRAPHQL_URL = "https://api.svt.se/contento/graphql?ua=svtplaywebb-play-render-prod-client"
 const VIDEO_URL = "https://api.svt.se/video/"
@@ -30,24 +30,20 @@ export type Video = {
   creditsAt: number | null
 }
 
-/** Searches kids content only. Clips and other extras are left out. */
+/** Searches kids content only. Episodes, clips and other extras are left out. */
 export async function searchKids(query: string, signal: AbortSignal): Promise<SearchHit[]> {
-  const data = await graphql<SearchResponse>(SEARCH_QUERY, { query }, signal)
-  const hits = data.searchPage.flat?.hits ?? []
-  return hits.flatMap(({ teaser }): SearchHit[] => {
-    if (teaser == null) {
-      return []
-    }
-    const { item } = teaser
-    const base = { key: item.id, title: stripHighlight(teaser.heading), image: teaser.image }
-    if (SHOW_TYPES.has(item.__typename)) {
-      return [{ ...base, kind: "show", slug: slugFromPath(item.urls.svtplay) }]
-    }
-    if (VIDEO_TYPES.has(item.__typename)) {
-      return [{ ...base, kind: "video", videoSvtId: item.videoSvtId }]
-    }
-    return []
-  })
+  const [titles, search] = await Promise.all([
+    graphql<TitlesResponse>(TITLES_QUERY, {}, signal),
+    graphql<SearchResponse>(SEARCH_QUERY, { query }, signal),
+  ])
+  // SVT's search only matches the start of words, so "tat" alone wouldn't find "Supertatis"
+  const titleHits = titles.programAtillO.flat
+    .filter((title) => titleContains(title.name, query))
+    .flatMap((title) => toHit(title, title.name, title.image))
+  const searchHits = (search.searchPage.flat?.hits ?? []).flatMap(({ teaser }) =>
+    teaser == null ? [] : toHit(teaser.item, stripHighlight(teaser.heading), teaser.image),
+  )
+  return uniqueByKey([...titleHits, ...searchHits])
 }
 
 export async function fetchShow(slug: string, signal: AbortSignal): Promise<Show> {
@@ -135,9 +131,49 @@ function seasonOf(videoSvtId: string, selections: PlayerSelection[]): SeasonEpis
   })
 }
 
+function toHit(item: HitItem, title: string, image: SvtImage): SearchHit[] {
+  const base = { key: item.id, title, image }
+  if (SHOW_TYPES.has(item.__typename)) {
+    return [{ ...base, kind: "show", slug: slugFromPath(item.urls.svtplay) }]
+  }
+  if (VIDEO_TYPES.has(item.__typename)) {
+    if (item.videoSvtId == null) {
+      throw new Error(`"${title}" saknar video-id`)
+    }
+    return [{ ...base, kind: "video", videoSvtId: item.videoSvtId }]
+  }
+  return []
+}
+
+function uniqueByKey(hits: SearchHit[]): SearchHit[] {
+  const seen = new Set<string>()
+  return hits.filter((hit) => {
+    if (seen.has(hit.key)) {
+      return false
+    }
+    seen.add(hit.key)
+    return true
+  })
+}
+
 const SEASON_TYPES = new Set(["season", "productionPeriod"])
 const SHOW_TYPES = new Set(["KidsTvShow", "TvShow", "TvSeries"])
-const VIDEO_TYPES = new Set(["Single", "Episode"])
+const VIDEO_TYPES = new Set(["Single"])
+
+/** Every kids show and film, A to Ö */
+const TITLES_QUERY = `
+query Titles {
+  programAtillO(filter: { onlyKidsContent: true }) {
+    flat {
+      __typename
+      id
+      name
+      image { id changed }
+      urls { svtplay }
+      ... on Single { videoSvtId }
+    }
+  }
+}`
 
 const SEARCH_QUERY = `
 query Search($query: String) {
@@ -192,6 +228,13 @@ query Player($id: String!) {
   }
 }`
 
+/** Only Singles have a videoSvtId in the A–Ö list */
+type HitItem = { __typename: string; id: string; videoSvtId?: string; urls: { svtplay: string } }
+
+type TitlesResponse = {
+  programAtillO: { flat: (HitItem & { name: string; image: SvtImage })[] }
+}
+
 type SearchResponse = {
   searchPage: {
     flat: {
@@ -199,7 +242,7 @@ type SearchResponse = {
         teaser: {
           heading: string
           image: SvtImage
-          item: { __typename: string; id: string; videoSvtId: string; urls: { svtplay: string } }
+          item: HitItem
         } | null
       }[]
     } | null
