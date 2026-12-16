@@ -5,6 +5,31 @@
 }
 
 .card {
+  position: relative;
+
+  // The corner moves with the frame, so it stays on the image
+  &:hover :is(.card__frame, .card__corner),
+  &:has(.card__link:focus-visible) :is(.card__frame, .card__corner) {
+    transform: scale(1.05);
+  }
+
+  &:hover .card__frame,
+  &:has(.card__link:focus-visible) .card__frame {
+    box-shadow: 0 0 0 5px var(--accent);
+  }
+
+  &:hover .card__title,
+  &:has(.card__link:focus-visible) .card__title {
+    color: var(--accent);
+  }
+
+  &:hover .card__last,
+  &:focus-within .card__last {
+    opacity: 1;
+  }
+}
+
+.card__link {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -12,17 +37,6 @@
   text-decoration: none;
   border-radius: 12px;
   outline-offset: 4px;
-
-  &:hover .card__frame,
-  &:focus-visible .card__frame {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 5px var(--accent);
-  }
-
-  &:hover .card__title,
-  &:focus-visible .card__title {
-    color: var(--accent);
-  }
 
   &:focus-visible {
     outline: 4px solid var(--accent);
@@ -67,6 +81,45 @@
   color: var(--text);
   background: rgb(0 0 0 / 55%);
   border-radius: 4px;
+}
+
+// Covers the image, so its link can sit in the image's corner
+.card__corner {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+  transition: transform 0.15s;
+}
+
+.card__last {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  pointer-events: auto;
+  background: rgb(0 0 0 / 75%);
+  border: 2px solid rgb(255 255 255 / 40%);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    color: #000;
+    background: var(--accent);
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  // No hover on touch screens, so it's always there
+  @media (hover: none) {
+    opacity: 1;
+  }
 }
 
 .card__title {

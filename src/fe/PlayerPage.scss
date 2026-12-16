@@ -85,3 +85,28 @@
   place-items: center;
   pointer-events: none;
 }
+
+// Covers the finished video; the top bar with "Tillbaka" stays above it
+.player__end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #ffc83d; // Opaque, so nothing of the show peeks through
+  animation: player-end-fade-in 1.5s ease;
+}
+
+@keyframes player-end-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.player__end-message {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 88px);
+  font-weight: 800;
+  color: #1a1a1a;
+  text-align: center;
+}

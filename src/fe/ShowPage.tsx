@@ -29,6 +29,7 @@ export function ShowPage() {
                 title={episode.title}
                 image={episode.image}
                 duration={episode.duration}
+                lastEpisodeHref={`/spela/${episode.videoSvtId}?sista`}
               />
             ))}
           </CardGrid>
