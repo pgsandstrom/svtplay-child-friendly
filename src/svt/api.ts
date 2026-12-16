@@ -18,7 +18,10 @@ export type Episode = { videoSvtId: string; title: string; image: SvtImage }
 /** An episode with what's needed to work out the real playback order */
 export type SeasonEpisode = Episode & { number: number | null; publishedAt: number | null }
 
-type Season = { id: string; name: string; episodes: Episode[] }
+/** `duration` is SVT's own wording, e.g. "7 min" */
+type ShowEpisode = Episode & { duration: string | null }
+
+type Season = { id: string; name: string; episodes: ShowEpisode[] }
 
 export type Show = { title: string; seasons: Season[] }
 
@@ -73,6 +76,7 @@ export async function fetchShow(slug: string, signal: AbortSignal): Promise<Show
         videoSvtId: teaser.item.videoSvtId,
         title: teaser.heading,
         image: teaser.image,
+        duration: teaser.durationFormatted,
       })),
     })),
   }
@@ -213,6 +217,7 @@ query Show($path: String!) {
       items {
         heading
         image { id changed }
+        durationFormatted
         item { videoSvtId }
       }
     }
@@ -269,7 +274,12 @@ type ShowResponse = {
     associatedContent: {
       id: string
       name: string
-      items: { heading: string; image: SvtImage; item: { videoSvtId: string } }[]
+      items: {
+        heading: string
+        image: SvtImage
+        durationFormatted: string | null
+        item: { videoSvtId: string }
+      }[]
     }[]
   } | null
 }

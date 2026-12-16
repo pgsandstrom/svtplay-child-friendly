@@ -54,6 +54,17 @@
   border-radius: 6px;
 }
 
+.card__duration {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  font-size: 13px;
+  color: var(--text);
+  background: rgb(0 0 0 / 55%);
+  border-radius: 4px;
+}
+
 .card__title {
   font-size: 20px;
   font-weight: 700;

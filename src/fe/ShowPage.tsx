@@ -28,6 +28,7 @@ export function ShowPage() {
                 href={`/spela/${episode.videoSvtId}`}
                 title={episode.title}
                 image={episode.image}
+                duration={episode.duration}
               />
             ))}
           </CardGrid>

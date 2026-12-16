@@ -9,9 +9,15 @@ export function CardGrid({ children }: { children: ReactNode }) {
   return <div className="card-grid">{children}</div>
 }
 
-type CardProps = { href: string; title: string; image: SvtImage; badge?: string | null }
+type CardProps = {
+  href: string
+  title: string
+  image: SvtImage
+  badge?: string | null
+  duration?: string | null
+}
 
-export function Card({ href, title, image, badge }: CardProps) {
+export function Card({ href, title, image, badge, duration }: CardProps) {
   return (
     <Link href={href} className="card">
       <div className="card__frame">
@@ -24,6 +30,7 @@ export function Card({ href, title, image, badge }: CardProps) {
           loading="lazy"
         />
         {badge != null && <span className="card__badge">{badge}</span>}
+        {duration != null && <span className="card__duration">{duration}</span>}
       </div>
       <span className="card__title">{title}</span>
     </Link>
